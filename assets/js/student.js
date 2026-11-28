@@ -98,11 +98,15 @@ function pickTerm(list, wanted) {
 }
 
 // แสดงจากข้อมูลที่จำไว้ในเครื่องทันที · มีข้อมูลใหม่กว่าเมื่อไรจะแสดงใหม่ให้เอง (ครั้งเดียว)
-let refreshTimer = null;
+let refreshTimer = null, lastTouch = 0, freshDone = null; // วาดใหม่จากข้อมูลสดได้ครั้งเดียวต่อการเปิดหน้า
+for (const ev of ["touchstart", "touchmove", "wheel", "scroll"]) addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true });
 async function renderClassroom(wanted) {
   stopVideo();
   const here = location.hash;
-  const onFresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { if (location.hash === here && login) renderClassroom(wanted); }, 400); };
+  const onFresh = () => { if (freshDone === here) return; clearTimeout(refreshTimer); const redraw = () => { if (location.hash !== here || !login) return;
+      if (Date.now() - lastTouch < 1500) { refreshTimer = setTimeout(redraw, 800); return; }
+      freshDone = here; const y = scrollY; renderClassroom(wanted).then(() => scrollTo(0, y)); };
+    refreshTimer = setTimeout(redraw, 400); };
   try { settings = (await store.getFast("settings/app", onFresh)) || settings; } catch {}
   const list = myTerms();
   const term = pickTerm(list, wanted);
@@ -553,6 +557,7 @@ async function route() {
   const m = h.match(/^c\/([^/]+)(?:\/(video|article|quiz|final))?$/);
   if (m) return renderCourse(m[1], m[2]);
   const t = h.match(/^s\/(\d{2}-\d)$/);
+  freshDone = null; clearTimeout(refreshTimer);
   return renderClassroom(t ? t[1] : null);
 }
 

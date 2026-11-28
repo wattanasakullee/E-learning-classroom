@@ -203,12 +203,14 @@ const dcache = {
   async set(p, v) { try { const c = await caches.open(DCACHE); await c.put(dkey(p), new Response(JSON.stringify(v ?? null), { headers: { "content-type": "application/json" } })); } catch {} },
 };
 export async function clearDataCache() { try { await caches.delete(DCACHE); } catch {} }
+// เทียบข้อมูลแบบไม่สนลำดับฟิลด์ และถือว่า "ไม่มีข้อมูล" (undefined/null) เท่ากัน
+const same = v => JSON.stringify(v ?? null, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 function addFast(s) {
   s.getFast = async (path, onFresh) => {
     const cached = typeof caches !== "undefined" ? await dcache.get(path) : undefined;
     const fresh = s.get(path).then(async v => {
       await dcache.set(path, v);
-      if (cached !== undefined && JSON.stringify(v) !== JSON.stringify(cached)) onFresh?.(v);
+      if (cached !== undefined && same(v) !== same(cached)) onFresh?.(v);
       return v;
     });
     if (cached !== undefined) { fresh.catch(() => {}); return cached; }
