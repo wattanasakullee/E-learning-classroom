@@ -576,3 +576,13 @@ body.exam-guard { -webkit-user-select: none; user-select: none; -webkit-touch-ca
   .side a { flex: 1 1 calc(50% - 6px); padding: 9px 10px; font-size: .9rem; border: 1px solid #d4a72c; background: var(--surface); justify-content: flex-start; white-space: normal; line-height: 1.3; }
   .side a.on { background: var(--brand-soft); }
 }
+
+/* ---------- จอสัมผัส (โทรศัพท์/แท็บเล็ต): ไม่ให้การ์ดขยับเมื่อนิ้วแตะหรือเลื่อนผ่าน ลดอาการกระตุก ---------- */
+@media (hover: none) {
+  .course-card, .step, .cc-cover, .btn { transition: none !important; }
+  .course-card:hover, .step:hover:not(.locked), .course-card:hover .cc-cover { transform: none !important; }
+  .step:hover:not(.locked) { box-shadow: 0 2px 8px rgba(23, 98, 74, .08); }
+}
+html { -webkit-text-size-adjust: 100%; }
+a, button, .course-card, .step { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.course-card, .stat { contain: layout paint; }
