@@ -1,0 +1,225 @@
+rules_version = '2';
+
+// =====================================================================
+//  กฎความปลอดภัย Firestore สำหรับห้องเรียนออนไลน์
+//  ★ แก้อีเมลเจ้าของระบบในฟังก์ชัน isOwner() ให้ตรงกับบัญชีจริง ★
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ★ เจ้าของระบบ (ใส่อีเมล 1 คนตอนติดตั้ง) — เป็น admin เสมอ
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email in ['lee973489@gmail.com'];
+    }
+    // admin คนอื่น: เจ้าของระบบ/admin ให้สิทธิ์ในหน้า "ครูผู้สอน" (staff.admin == true)
+    // admin: ดาวน์โหลดคะแนน ส่งคะแนนเข้า ITW51 จัดการภาคเรียน จัดการบัญชีครู
+    function isAdmin() {
+      return isOwner() || (request.auth != null
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.get('admin', false) == true
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true);
+    }
+    // ครูผู้สอน: มีบัญชีใน staff ที่ผู้ดูแลสร้าง และยังเปิดใช้งาน
+    function isTeacher() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'teacher'
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
+    }
+    function isStaff() { return isAdmin() || isTeacher(); }
+
+    // การตั้งค่าทั่วไป (ภาคเรียนปัจจุบัน) — ทุกคนอ่านได้
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // เนื้อหาบทเรียน (ไม่มีเฉลย) — ทุกคนอ่านได้ · ครูและผู้ดูแลเพิ่ม/แก้ไขได้
+    match /courses/{id} {
+      allow read: if true;
+      // ช่วงเวลาสอบ (quiz/final.openAt, closeAt) — admin เท่านั้นที่กำหนด/แก้ไขได้ · ครูแก้ไขเนื้อหาและข้อสอบได้
+      function winKept(k) {
+        let nf = request.resource.data.get(k, {});
+        let of = resource == null ? {} : resource.data.get(k, {});
+        return nf.get('openAt', null) == of.get('openAt', null) && nf.get('closeAt', null) == of.get('closeAt', null);
+      }
+      function finalWinKept() { return winKept('quiz') && winKept('final'); }
+      allow create, update: if isAdmin() || (isStaff() && finalWinKept());
+      allow delete: if isStaff();
+    }
+
+    // เฉลย และรายชื่อนักศึกษาทั้งหมด — ผู้ดูแลเท่านั้น
+    match /keys/{id} {
+      allow read, write: if isStaff();
+    }
+    // รายชื่อนักศึกษา/รายวิชาของแต่ละภาคเรียน — ครูอ่านได้ (หน้าเว็บแสดงเฉพาะกลุ่มของครู) · ผู้ดูแลแก้ไข
+    match /admin/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    // ชื่อครูประจำกลุ่ม (เฉพาะชื่อ) ให้หน้านักศึกษาแสดง — ทุกคนอ่านได้ · ผู้ดูแลบันทึก
+    // ที่อยู่และเบอร์โทรนักศึกษา (จาก ITW51) — ผู้ดูแลระบบเท่านั้น
+    match /contacts/{sid} {
+      allow read, write: if isAdmin();
+    }
+    match /pub/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // ข้อมูลนักศึกษาจาก ITW51 (ผลการเรียน กพช. คุณธรรม) — ครูและผู้ดูแลอ่านได้ · ผู้ดูแลนำเข้า · นักศึกษาและบุคคลทั่วไปอ่านไม่ได้
+    match /profiles/{sid} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    // บัญชีครู: ผู้ดูแลจัดการ · ครูอ่านข้อมูลตนเองได้
+    match /staff/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow write: if isAdmin();
+      // ครูบันทึกได้เฉพาะว่า "เปลี่ยนรหัสผ่านแล้ว" (ใช้ซ่อนปุ่ม เปลี่ยนได้ 1 ครั้ง)
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pwChanged', 'pwChangedAt'])
+        && request.resource.data.pwChanged == true;
+    }
+    // ค้นอีเมลเข้าระบบจากชื่อครู (รหัสเอกสาร = SHA-256 ของชื่อ)
+    match /teacherLogin/{key} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    // บัญชีนักศึกษา: รหัสเอกสาร = SHA-256(รหัสนักศึกษา + เลขบัตร)
+    // อ่านได้เฉพาะเมื่อรู้รหัสเอกสาร (get) ห้ามดึงรายชื่อทั้งหมด (list)
+    match /logins/{key} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    // ผลการเรียนของนักศึกษา: รหัสเอกสาร = {key}__{courseId}
+    match /results/{rid} {
+      function loginKey() { return rid.split('__')[0]; }
+      function cid() { return rid.split('__')[1]; }
+      function loginPath() { return /databases/$(database)/documents/logins/$(loginKey()); }
+      function enrolled() {
+        return rid.split('__').size() == 2
+          && exists(loginPath())
+          && get(loginPath()).data.courses.hasAny([cid()]);
+      }
+      function studentFields() {
+        return ['sid', 'courseId', 'sem', 'video', 'videoDone', 'articleAt', 'quiz', 'quizAt', 'quizStartAt', 'updatedAt', 'vc', 'qc',
+                'fin', 'finAt', 'finStartAt', 'fc', 'qaway', 'faway'];
+      }
+      function identityOk(d) {
+        return d.sid == get(loginPath()).data.sid && d.courseId == cid();
+      }
+      // ตรวจคะแนนทันที: นักศึกษาบันทึกจำนวนข้อถูก (vc/qc) ได้ไม่เกินจำนวนที่ถูกจริงตามเฉลย
+      // (เฉลยอ่านได้เฉพาะในกฎนี้ นักศึกษาไม่เห็นเฉลย) และทำได้เมื่อคำตอบถูกล็อกแล้วเท่านั้น
+      function keyData() { return get(/databases/$(database)/documents/keys/$(cid())).data; }
+      function countsOk(d) {
+        return (!('vc' in d) || (d.vc is int && d.vc >= 0
+                  && d.vc <= d.video.diff(keyData().video).unchangedKeys().size()))
+          && (!('qc' in d) || (d.qc is int && d.qc >= 0 && 'quizAt' in d
+                  && d.qc <= d.quiz.diff(keyData().quiz).unchangedKeys().size()))
+          && (!('fc' in d) || (d.fc is int && d.fc >= 0 && 'finAt' in d
+                  && d.fc <= d.fin.diff(keyData().get('final', {})).unchangedKeys().size()));
+      }
+      // admin แก้ผลได้ (ล้างผลให้สอบใหม่ ประกาศคะแนน) แต่ตั้งจำนวนข้อถูกเกินคำตอบจริงไม่ได้ · ครูดูได้อย่างเดียว
+      function staffCountsOk(d, old) {
+        return (!('vc' in d) || ('vc' in old && d.vc == old.vc)
+                  || (d.vc is int && d.vc >= 0 && d.vc <= d.video.diff(keyData().video).unchangedKeys().size()))
+          && (!('qc' in d) || ('qc' in old && d.qc == old.qc)
+                  || (d.qc is int && d.qc >= 0 && d.qc <= d.quiz.diff(keyData().quiz).unchangedKeys().size()))
+          && (!('fc' in d) || ('fc' in old && d.fc == old.fc)
+                  || (d.fc is int && d.fc >= 0 && d.fc <= d.fin.diff(keyData().get('final', {})).unchangedKeys().size()));
+      }
+      // เวลาเริ่มทำแบบทดสอบ (จับเวลา): บันทึกได้ครั้งเดียวเป็นเวลาของเซิร์ฟเวอร์ แก้ไม่ได้
+      function startOkCreate(d) {
+        return (!('quizStartAt' in d) || d.quizStartAt == request.time)
+          && (!('finStartAt' in d) || d.finStartAt == request.time);
+      }
+      function startOkUpdate(d, old) {
+        return (!d.diff(old).affectedKeys().hasAny(['quizStartAt'])
+            || (!('quizStartAt' in old) && d.quizStartAt == request.time))
+          && (!d.diff(old).affectedKeys().hasAny(['finStartAt'])
+            || (!('finStartAt' in old) && d.finStartAt == request.time));
+      }
+      // สอบกลางภาค: ถ้าผู้ดูแลกำหนดช่วงเวลาไว้ ทำ/ส่งได้เฉพาะในช่วงนั้น (ไม่กำหนด = ทำได้ตลอด)
+      function quizCfg() { return get(/databases/$(database)/documents/courses/$(cid())).data.get('quiz', {}); }
+      function quizOpen(d, old) {
+        let q = quizCfg();
+        return !d.diff(old).affectedKeys().hasAny(['quiz', 'quizAt', 'quizStartAt'])
+          || q.get('openAt', null) == null || q.get('closeAt', null) == null
+          || (request.time >= q.openAt
+              && (request.time <= q.closeAt
+                  || (!d.diff(old).affectedKeys().hasAny(['quizStartAt']) && ('quizStartAt' in old)
+                      && request.time <= q.closeAt + duration.value(int(q.get('timeLimit', 0)) + 5, 'm'))));
+      }
+      // ส่งแบบทดสอบได้ครั้งเดียว
+      function quizOkCreate(d) {
+        return (!('quiz' in d) || d.quizAt == request.time)
+          && (!('fin' in d) || d.finAt == request.time);
+      }
+      function quizOkUpdate(d, old) {
+        return (!d.diff(old).affectedKeys().hasAny(['quiz', 'quizAt'])
+            || (!('quizAt' in old) && d.quizAt == request.time))
+          && (!d.diff(old).affectedKeys().hasAny(['fin', 'finAt'])
+            || (!('finAt' in old) && d.finAt == request.time));
+      }
+      // ข้อสอบปลายภาค: ทำได้เฉพาะช่วงเวลาที่ admin กำหนด (เฉพาะวิชา หรือของทั้งภาคเรียน)
+      // ผู้ที่เริ่มทำ (จับเวลา) ก่อนปิด ส่งได้ถึง เวลาปิด + เวลาทำ + 5 นาที
+      function finalCfg() { return get(/databases/$(database)/documents/courses/$(cid())).data.get('final', {}); }
+      function finalWin() {
+        let f = finalCfg();
+        let s = get(/databases/$(database)/documents/settings/app).data.get('finalWindows', {}).get(cid().split('_')[0], {});
+        return f.get('openAt', null) != null && f.get('closeAt', null) != null ? f : (s == null ? {} : s);
+      }
+      function finalOpen(d, old) {
+        let w = finalWin();
+        return !d.diff(old).affectedKeys().hasAny(['fin', 'finAt', 'finStartAt'])
+          || (w.get('openAt', null) != null && w.get('closeAt', null) != null
+              && request.time >= w.openAt
+              && (request.time <= w.closeAt
+                  || (!d.diff(old).affectedKeys().hasAny(['finStartAt']) && ('finStartAt' in old)
+                      && request.time <= w.closeAt + duration.value(int(finalCfg().get('timeLimit', 0)) + 5, 'm'))));
+      }
+      // จำนวนครั้งที่ออกจากหน้าข้อสอบ/กดแคปหน้าจอ: เพิ่มได้อย่างเดียว ลดไม่ได้
+      function awayOk(d, old) {
+        return (!('qaway' in d) || (d.qaway is int && d.qaway >= old.get('qaway', 0)))
+          && (!('faway' in d) || (d.faway is int && d.faway >= old.get('faway', 0)));
+      }
+      // คำตอบวิดีโอที่ตอบไปแล้วแก้ไม่ได้ (เพิ่มได้อย่างเดียว)
+      function videoOkUpdate(d, old) {
+        return !('video' in old)
+          || ('video' in d
+              && d.video.diff(old.video).changedKeys().size() == 0
+              && d.video.diff(old.video).removedKeys().size() == 0);
+      }
+
+      allow get: if true;
+      allow list: if isStaff();
+      allow delete: if isAdmin();
+      allow create: if (isAdmin() && staffCountsOk(request.resource.data, {})) || (
+        enrolled()
+        && request.resource.data.keys().hasOnly(studentFields())
+        && identityOk(request.resource.data)
+        && quizOkCreate(request.resource.data)
+        && startOkCreate(request.resource.data)
+        && finalOpen(request.resource.data, {})
+        && quizOpen(request.resource.data, {})
+        && awayOk(request.resource.data, {})
+        && countsOk(request.resource.data)
+      );
+      allow update: if (isAdmin() && staffCountsOk(request.resource.data, resource.data)) || (
+        enrolled()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(studentFields())
+        && identityOk(request.resource.data)
+        && quizOkUpdate(request.resource.data, resource.data)
+        && videoOkUpdate(request.resource.data, resource.data)
+        && startOkUpdate(request.resource.data, resource.data)
+        && finalOpen(request.resource.data, resource.data)
+        && quizOpen(request.resource.data, resource.data)
+        && awayOk(request.resource.data, resource.data)
+        && countsOk(request.resource.data)
+      );
+    }
+  }
+}
