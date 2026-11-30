@@ -1147,12 +1147,25 @@ async function pageProfiles(sidArg) {
   draw();
 }
 
+// หาฟิลด์ที่อยู่/เบอร์โทรใน STUDENT.DBF (ไม่เอาของบิดา มารดา ผู้ปกครอง ที่ทำงาน)
+function contactFields(dbf) {
+  const names = (dbf?.fields || []).map(f => f.name);
+  const skip = /FATH|MOTH|PARENT|GUAR|PAR_|^FA|^MA_|^MO_|^PA_|^F_|^M_|_F$|_M$|WORK|OFFI|BIRTH|BORN|OLD|PREV|CARD|STD_|^ID$/;
+  const ok = names.filter(n => !skip.test(n));
+  const pats = [[/^(ADDR|ADDRESS|HOUSE|HOME|H_?NO|BAN_?NO|NO_HOUSE)/, ""], [/^(MOO|MU|MOOBAN|VILLAGE)$|^MOO/, "หมู่ "], [/SOI/, "ซ."], [/ROAD|STREET|THANON/, "ถ."],
+    [/TUMB|TAMB|SUBDIST|KWANG/, "ต."], [/AMPH|AMPU|AMPER|^DIST|KHET/, "อ."], [/PROV|CHANGWAT/, "จ."], [/POST|ZIP/, ""]];
+  const used = new Set(), addr = [];
+  for (const [re, p] of pats) { const f = ok.find(n => re.test(n) && !used.has(n) && !/TEL|PHONE|MOBI/.test(n)); if (f) { used.add(f); addr.push({ f, p }); } }
+  const tel = ok.filter(n => /TEL|PHONE|MOBI/.test(n));
+  return { addr, tel };
+}
+
 async function profileDetail(sid) {
   const box = $("#pf");
   const st = roster.students?.[sid];
   if (!st || !canSee(sid)) { box.innerHTML = `<div class="notice bad">ไม่พบนักศึกษา หรือไม่ได้อยู่ในกลุ่มที่คุณดูแล</div>`; return; }
-  const [p, subjDoc, results] = await Promise.all([store.get("profiles/" + sid).catch(() => null), store.get("admin/subjects-" + st.l).catch(() => null),
-    store.list("results", [["sid", "==", sid]]).catch(() => [])]);
+  const [p, subjDoc, results, ct] = await Promise.all([store.get("profiles/" + sid).catch(() => null), store.get("admin/subjects-" + st.l).catch(() => null),
+    store.list("results", [["sid", "==", sid]]).catch(() => []), isAdm() ? store.get("contacts/" + sid).catch(() => null) : null]);
   const back = `<a class="back-pill" href="#/profiles">← รายชื่อนักศึกษา</a>`;
   if (!p) { box.innerHTML = `${back}<div class="notice warn" style="margin-top:12px">ยังไม่มีผลการเรียนของนักศึกษาคนนี้ (ให้ผู้ดูแลนำเข้า ITW51 ภาคเรียนนี้อีกครั้ง)</div>`; return; }
   const subs = subjDoc?.subs || {}, t = transcript(p, subs, subjDoc?.rule);
@@ -1162,7 +1175,11 @@ async function profileDetail(sid) {
   box.innerHTML = `${back}
     <div class="row between" style="margin:14px 0 4px;align-items:flex-end"><div>
       <div class="muted small">${esc(sid)} · กลุ่ม ${esc(st.g)}${gi?.name ? " " + esc(gi.name) : ""} · ${esc(LEVELS[st.l] || "")}</div>
-      <h1 style="margin:0">${esc(st.n)}</h1></div>
+      <h1 style="margin:0">${esc(st.n)}</h1>
+      ${isAdm() ? `<div class="contact-box">
+        <div><span class="ck">ที่อยู่</span> ${ct?.addr ? esc(ct.addr) : `<span class="muted">ไม่มีข้อมูล</span>`}</div>
+        <div><span class="ck">เบอร์โทร</span> ${ct?.tel ? ct.tel.split(/\s*,\s*/).map(t => `<a href="tel:${esc(t.replace(/[^\d+]/g, ""))}">${esc(t)}</a>`).join(", ") : `<span class="muted">ไม่มีข้อมูล</span>`}</div>
+        ${!ct ? `<div class="muted small">ให้ผู้ดูแลนำเข้า ITW51 ภาคเรียนนี้อีกครั้ง เพื่อดึงที่อยู่และเบอร์โทรจาก STUDENT.DBF</div>` : ""}</div>` : ""}</div>
       <span class="chip ${t.ok ? "ok" : "warn"}" style="font-size:.95rem;padding:6px 14px">${t.ok ? "✓ ครบคุณสมบัติการจบ" : `ยังไม่ครบคุณสมบัติ (ขาด ${t.miss} ข้อ)`}</span></div>
     <div class="stat-row" style="margin:12px 0">
       <div class="stat"><div class="v">${t.gpa != null ? t.gpa.toFixed(2) : "—"}</div><div class="l">เกรดเฉลี่ยสะสม</div></div>
@@ -1676,7 +1693,7 @@ async function prepareImport(sem, levels, data, groups) {
       for (const [id, c] of Object.entries(courses)) merged[id] = { ...(merged[id] || {}), ...c, manual: !!merged[id]?.manual };
       // ข้อมูลนักศึกษา (ผลการเรียนทุกภาค · กพช. · คุณธรรม) สำหรับเมนู "ข้อมูลนักศึกษา" — ครู/ผู้ดูแลเท่านั้น
       $("#pgt").textContent = "กำลังรวบรวมผลการเรียน กพช. และคุณธรรม…";
-      const sumOut = {};
+      const sumOut = {}, cmeta = {};
       for (const l of levels) {
         const d = data[l], want = {};
         for (const r of d.student.rows(["ID", "STD_CODE"])) { const sid = r.ID || r.STD_CODE.slice(-10); if (students[sid]?.l === l) want[r.STD_CODE] = sid; }
@@ -1691,6 +1708,15 @@ async function prepareImport(sem, levels, data, groups) {
         if (d.activity) for (const r of d.activity.rows(["STD_CODE", "SEMESTRY", "HOUR", "ACTIVITY"])) { const sid = want[r.STD_CODE]; if (sid) P(sid).act.push(`${r.SEMESTRY}|${r.HOUR ?? 0}|${(r.ACTIVITY || "").replace(/\|/g, " ")}`); }
         if (d.virtue) for (const r of d.virtue.rows(["STD_CODE", "SEMESTER", "SUMLEVEL"])) { const sid = want[r.STD_CODE]; if (sid && r.SUMLEVEL !== null) P(sid).vir.push(`${r.SEMESTER}|${r.SUMLEVEL}`); }
         ops.push({ type: "set", path: "admin/subjects-" + l, data: { subs, rule, updatedAt: store.serverTime() } });
+        // ที่อยู่และเบอร์โทรของนักศึกษา (จาก STUDENT.DBF) — ผู้ดูแลเท่านั้นที่อ่านได้
+        const cf = contactFields(d.student);
+        cmeta[l] = [...cf.addr.map(x => x.f), ...cf.tel];
+        if (cmeta[l].length) for (const r of d.student.rows(["ID", "STD_CODE", ...cmeta[l]])) {
+          const sid = r.ID || r.STD_CODE.slice(-10); if (!students[sid] || students[sid].l !== l) continue;
+          const addr = cf.addr.map(x => { const v = String(r[x.f] ?? "").trim(); return !v || v === "0" || v === "-" ? "" : (x.p && !/^[ก-๙]{1,6}\./.test(v) && !v.startsWith(x.p.trim()) ? x.p : "") + v; }).filter(Boolean).join(" ");
+          const tel = [...new Set(cf.tel.map(f => String(r[f] ?? "").trim()).filter(v => v && v !== "-" && v !== "0"))].join(", ");
+          ops.push({ type: "set", path: "contacts/" + sid, data: { sid, addr, tel, updatedAt: store.serverTime() } });
+        }
         for (const [sid, p] of Object.entries(prof)) {
           const s = students[sid];
           ops.push({ type: "set", path: "profiles/" + sid, data: { sid, n: s.n, g: s.g, l, ...p, updatedAt: store.serverTime() } });
@@ -1698,6 +1724,7 @@ async function prepareImport(sem, levels, data, groups) {
         }
       }
       ops.push({ type: "set", path: "admin/profiles-" + sid_, data: { sem, sum: sumOut, at: store.serverTime() } });
+      ops.push({ type: "set", path: "admin/contacts-meta", data: { fields: cmeta, at: store.serverTime() } });
       const usedGroups = new Set(Object.values(students).map(x => x.g));
       const groupsOut = Object.fromEntries(Object.entries(groups.__info || {}).filter(([k]) => usedGroups.has(k)));
       ops.push({ type: "set", path: "admin/roster-" + sid_, data: { sem, students, courses: merged, groups: groupsOut, importedAt: store.serverTime(), importedBy: user.email } });
