@@ -54,7 +54,7 @@ function renderLogin(msg = "") {
       <label class="lux-field"><span class="lx-ic">${IC.user}</span>
         <input type="text" id="sid" inputmode="numeric" autocomplete="username" placeholder="รหัสนักศึกษา 10 หลัก" aria-label="รหัสนักศึกษา" required></label>
       <label class="lux-field pw-wrap"><span class="lx-ic">${IC.lock}</span>
-        <input type="password" id="pw" autocomplete="current-password" placeholder="เลขบัตรประชาชน 13 หลัก" aria-label="รหัสผ่าน" required>
+        <input type="password" id="pw" autocomplete="current-password" placeholder="เลขบัตร ปชช. / เลข G" aria-label="รหัสผ่าน" required>
         <button type="button" id="togglePw" aria-label="แสดงรหัสผ่าน">แสดง</button></label>
       <div class="lux-hint">นักศึกษาที่ไม่มีเลขบัตรประชาชน ใช้เลข G ตามที่ลงทะเบียนไว้</div>
       <label class="lux-remember"><input type="checkbox" id="remember" checked> จดจำการเข้าระบบในเครื่องนี้</label>
