@@ -1,6 +1,7 @@
 import { CONFIG } from "./config.js";
 import { getStore, isDemo, clearDataCache } from "./store.js";
 import { enableFastLoad } from "./common.js";
+import { sceneDesk } from "./illust.js";
 enableFastLoad();
 import { $, $$, esc, loginKey, semLabel, semShort, semId, semCompare, loginTerms, resultId, fmtTime, fmtNum, toast, confirmBox, LEVELS, demoBanner, safeStorage, courseType, TYPE_LABEL, finalFullOf, hasFinalExam, midFulls, finalWindow, finalStatus, fmtThaiDT, examWindow, examStatus, coverHTML } from "./common.js";
 import { createPlayer, runInteractive } from "./player.js";
@@ -36,35 +37,41 @@ function topbar(user) {
 // ------------------------------------------------------------------ login
 function renderLogin(msg = "") {
   stopVideo();
-  app.innerHTML = `<div class="login-page">${topbar()}
-  <div class="login-shell"><div class="login-card">
-    <div class="login-hero">
-      <div class="big-logo">${ICON_CAP}</div>
-      <h1>เข้าสู่ห้องเรียนออนไลน์</h1>
-    </div>
-    <form class="card stack" id="loginForm" autocomplete="on">
-      <div>
-        <label class="f" for="sid">ชื่อผู้ใช้ (รหัสนักศึกษา)</label>
-        <input type="text" id="sid" inputmode="numeric" autocomplete="username" placeholder="รหัสนักศึกษา 10 หลัก" required>
-      </div>
-      <div>
-        <label class="f" for="pw">รหัสผ่าน (เลขบัตรประชาชน / เลข G)</label>
-        <div class="pw-wrap"><input type="password" id="pw" autocomplete="current-password" placeholder="13 หลัก ไม่ต้องมีขีด" required>
-        <button type="button" id="togglePw">แสดง</button></div>
-        <div class="hint">นักศึกษาที่ไม่มีเลขบัตรประชาชน ใช้เลข G ตามที่ลงทะเบียนไว้</div>
-      </div>
-      <label class="row small"><input type="checkbox" id="remember" checked> จดจำการเข้าระบบในเครื่องนี้</label>
+  const IC = {
+    user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>`,
+  };
+  app.innerHTML = `<div class="lux-login"><div class="lux-col">
+    <header class="lux-brand">
+      <img class="lux-logo" src="assets/img/logo.png" alt="ตราสัญลักษณ์ ${esc(CONFIG.schoolName)}">
+      <div class="lux-name"><span class="lux-star">★</span>${esc(CONFIG.schoolName)}</div>
+      <div class="lux-sub">★ ห้องเรียนออนไลน์ ★</div>
+    </header>
+
+    <h1 class="lux-title">เข้าสู่ห้องเรียนออนไลน์</h1>
+    <p class="lux-lead">เรียนได้ทุกที่ ทุกเวลา</p>
+    <div class="lux-glass">
+    <form class="lux-form" id="loginForm" autocomplete="on">
+      <label class="lux-field"><span class="lx-ic">${IC.user}</span>
+        <input type="text" id="sid" inputmode="numeric" autocomplete="username" placeholder="รหัสนักศึกษา 10 หลัก" aria-label="รหัสนักศึกษา" required></label>
+      <label class="lux-field pw-wrap"><span class="lx-ic">${IC.lock}</span>
+        <input type="password" id="pw" autocomplete="current-password" placeholder="เลขบัตรประชาชน 13 หลัก" aria-label="รหัสผ่าน" required>
+        <button type="button" id="togglePw" aria-label="แสดงรหัสผ่าน">แสดง</button></label>
+      <div class="lux-hint">นักศึกษาที่ไม่มีเลขบัตรประชาชน ใช้เลข G ตามที่ลงทะเบียนไว้</div>
+      <label class="lux-remember"><input type="checkbox" id="remember" checked> จดจำการเข้าระบบในเครื่องนี้</label>
       <div class="err" id="err">${esc(msg)}</div>
-      <button class="btn primary block" id="go">เข้าสู่ระบบ</button>
+      <button class="lux-btn" id="go">เข้าสู่ระบบ</button>
+      <div class="lux-help">เข้าไม่ได้หรือลืมรหัสผ่าน? <b>ติดต่อครูประจำกลุ่ม</b></div>
     </form>
-    ${isDemo && settings?.demo ? `<div class="card stack demo-acc" style="margin-top:14px">
-      <div class="small"><b>บัญชีทดลอง</b> (นักศึกษาสมมติ) — แตะเพื่อกรอกให้อัตโนมัติ</div>
-      <button type="button" class="btn sm block" data-u="6913999001" data-p="1100000000001">นายสมชาย ใจดี · ยังไม่เริ่มเรียน</button>
-      <button type="button" class="btn sm block" data-u="6913999005" data-p="G100000000005">Mr. Aung Kyaw · ใช้เลข G</button>
-      <button type="button" class="btn sm block" data-u="6913999002" data-p="1100000000002">นางสาวมาลี ศรีสุข · เรียนครบ ประกาศคะแนนแล้ว</button>
+    ${isDemo && settings?.demo ? `<div class="lux-demo demo-acc">
+      <div class="lux-or"><span>บัญชีทดลอง (นักศึกษาสมมติ)</span></div>
+      <button type="button" data-u="6913999001" data-p="1100000000001">นายสมชาย ใจดี · ยังไม่เริ่มเรียน</button>
+      <button type="button" data-u="6913999005" data-p="G100000000005">Mr. Aung Kyaw · ใช้เลข G</button>
+      <button type="button" data-u="6913999002" data-p="1100000000002">นางสาวมาลี ศรีสุข · เรียนครบ ประกาศคะแนนแล้ว</button>
     </div>` : ""}
-    <p class="small muted" style="text-align:center;margin-top:14px">เข้าไม่ได้? ติดต่อครูประจำกลุ่ม</p>
-  </div></div></div>`;
+    </div>
+    <footer class="lux-foot">© ${new Date().getFullYear() + 543} ${esc(CONFIG.schoolName)}</footer>
+  </div></div>`;
   $$(".demo-acc [data-u]").forEach(b => b.onclick = () => { $("#sid").value = b.dataset.u; $("#pw").value = b.dataset.p; $("#go").focus(); });
   $("#togglePw").onclick = e => { const i = $("#pw"); i.type = i.type === "password" ? "text" : "password"; e.target.textContent = i.type === "password" ? "แสดง" : "ซ่อน"; };
   $("#loginForm").onsubmit = async e => {
@@ -112,11 +119,17 @@ async function renderClassroom(wanted) {
   const term = pickTerm(list, wanted);
   if (term) SS.set("itw51:term", term.id);
   app.innerHTML = `${topbar(login)}<main class="wrap">
-    <div class="term-head"><div>
-      <h1>ห้องเรียนของฉัน</h1>
-      ${term ? `<div class="muted small">${esc(LEVELS[term.level] || "")} · กลุ่ม ${esc(term.grp)}${term.grpName ? " " + esc(term.grpName) : ""}</div>
-        <div class="small adv-line" id="advLine"></div>` : ""}
-    </div></div>
+    <section class="welcome">
+      <div class="wl-text">
+        <div class="wl-hi">${greet()}</div>
+        <h1>${esc(login.name)}</h1>
+        ${term ? `<div class="wl-sub">${esc(LEVELS[term.level] || "")} · กลุ่ม ${esc(term.grp)}${term.grpName ? " " + esc(term.grpName) : ""}</div>
+          <div class="adv-line" id="advLine"></div>` : ""}
+        <div class="wl-stats" id="wlStats"></div>
+      </div>
+      <div class="wl-art">${sceneDesk}</div>
+    </section>
+    <h2 class="sec-title">ห้องเรียนของฉัน</h2>
     ${list.length ? `<nav class="term-tabs" aria-label="เลือกภาคเรียน">${list.map(t => `<a href="#/s/${t.id}" class="${t.id === term.id ? "on" : ""}">${esc(semShort(t.sem))}</a>`).join("")}</nav>` : ""}
     <div class="course-grid" id="grid"><div class="loading"><span class="spin"></span></div></div>
   </main>`;
@@ -159,6 +172,26 @@ async function renderClassroom(wanted) {
       <div class="name">${esc(s.name || s.code)}</div>
       <div class="meta">${chips}</div></span></a>`;
   }).join("") || `<div class="notice">ไม่พบรายวิชาที่ลงทะเบียนในภาคเรียนนี้</div>`;
+  // สรุปความก้าวหน้า: นับขั้นตอนที่ทำแล้ว (วิดีโอ ใบความรู้ แบบทดสอบ ปลายภาค) ของรายวิชาที่ครูเปิดแล้ว
+  let all = 0, done = 0, fin = 0, open = 0;
+  ids.forEach((id, i) => {
+    const c = courses[i], r = results[i] || {}; if (!c?.published) return; open++;
+    const vq = c.video?.questions || [], st = [];
+    if (c.video?.url) st.push(vq.length ? vq.every(q => r.video?.[q.id] !== undefined) : !!r.videoDone);
+    if (c.article?.html) st.push(!!r.articleAt);
+    if (c.quiz?.questions?.length) st.push(!!r.quizAt);
+    if (hasFinalExam(c) && (r.finAt || finalStatus(c, settings) === "open")) st.push(!!r.finAt);
+    all += st.length; const d = st.filter(Boolean).length; done += d; if (st.length && d === st.length) fin++;
+  });
+  const pct = all ? Math.round(done / all * 100) : 0, wl = $("#wlStats");
+  if (wl) wl.innerHTML = `<div class="ring" style="--p:${pct}"><b>${pct}%</b><span>สำเร็จ</span></div>
+    <div class="wl-num"><b>${ids.length}</b><span>รายวิชา</span></div>
+    <div class="wl-num"><b>${fin}</b><span>เรียนครบ</span></div>
+    <div class="wl-num"><b>${Math.max(0, open - fin)}</b><span>รอเรียนต่อ</span></div>`;
+}
+function greet() {
+  const h = new Date().getHours();
+  return h < 11 ? "สวัสดีตอนเช้า 🌤" : h < 16 ? "สวัสดีตอนบ่าย ☀️" : h < 19 ? "สวัสดีตอนเย็น 🌇" : "สวัสดีตอนค่ำ 🌙";
 }
 
 // ------------------------------------------------------------------ course
@@ -217,13 +250,16 @@ async function renderCourse(cid, tab) {
   const s = term.subj?.[cid] || {};
   app.innerHTML = `${topbar(login)}<main class="wrap narrow">
     <a class="back-btn" href="#/s/${term.id}"><span class="arr" aria-hidden="true">←</span><span>กลับห้องเรียนของฉัน<small>${esc(semShort(term.sem))}</small></span></a>
-    <div class="muted small"><span class="type-tag ${courseType(s.code)}" id="ctype">${TYPE_LABEL[courseType(s.code)]}</span>${esc(s.code)} · ${esc(semLabel(term.sem))}</div>
-    <h1>${esc(s.name || s.code)}</h1>
+    <section class="course-hero"><div class="ch-cover" id="chCover"></div><div class="ch-text">
+      <div class="ch-meta"><span class="type-tag ${courseType(s.code)}" id="ctype">${TYPE_LABEL[courseType(s.code)]}</span>${esc(s.code)}${s.credit ? " · " + esc(s.credit) + " หน่วยกิต" : ""}</div>
+      <h1>${esc(s.name || s.code)}</h1>
+      <div class="ch-sem">${esc(semLabel(term.sem))}</div></div></section>
     <div id="body"><div class="loading"><span class="spin"></span></div></div></main>`;
   bindLogout();
   const rid = resultId(login.key, cid);
   const [course, res0, st0] = await Promise.all([store.get("courses/" + cid), store.get("results/" + rid), store.get("settings/app").catch(() => null)]);
   if (st0) settings = st0;
+  if ($("#chCover")) $("#chCover").innerHTML = coverHTML(course, s.code, s.name);
   let res = res0 || {};
   if (!course || !course.published) {
     $("#body").innerHTML = `<div class="card"><p>ครูยังไม่ได้เปิดบทเรียนของรายวิชานี้ กรุณากลับมาใหม่ภายหลัง</p></div>`;
