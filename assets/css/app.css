@@ -770,3 +770,21 @@ a, button, .course-card, .step { touch-action: manipulation; -webkit-tap-highlig
 .lux-demo button { background: rgba(255, 255, 255, .8); border-color: rgba(23, 98, 74, .25); border-radius: 99px; }
 .lux-foot { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); margin-top: 18vh; }
 @media (min-width: 700px) { .lux-login { background-position: center 82%; } .lux-col { max-width: 420px; } .lux-foot { margin-top: 40vh; } }
+/* การ์ดเข้าสู่ระบบโปร่งใส เห็นภาพนักศึกษาด้านหลัง */
+.lux-login::before { background: linear-gradient(180deg, rgba(23, 98, 74, .9) 0%, rgba(23, 98, 74, .55) 26%, rgba(23, 98, 74, .08) 48%, rgba(0, 0, 0, .05) 100%); }
+.lux-glass { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); box-shadow: 0 16px 40px -24px rgba(0, 0, 0, .5); }
+.lux-field { background: rgba(255, 255, 255, .92); }
+.lux-hint, .lux-remember, .lux-help { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .5); }
+.lux-help b { color: #d9ffe8; }
+.lux-or { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); } .lux-or::before, .lux-or::after { background: rgba(255, 255, 255, .6); }
+@media (max-width: 699px) { .lux-login { background-position: center 58%; } }
+/* โทรศัพท์: ให้ใบหน้านักศึกษาอยู่ใต้การ์ด · การ์ดกระชับ ไม่เบลอ */
+.lux-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .1); }
+.lux-hint { display: none; }
+@media (max-width: 699px) {
+  .lux-login { background-size: auto 128%; background-position: center top; }
+  .lux-logo { width: 52px; height: 52px; }
+  .lux-title { margin-top: 10px; } .lux-lead { margin-bottom: 12px; }
+  .lux-glass { padding: 14px 14px 12px; } .lux-form { gap: 10px; } .lux-field { min-height: 50px; }
+}
+@media (max-width: 699px) { .lux-foot { display: none; } }
