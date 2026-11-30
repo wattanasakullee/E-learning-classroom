@@ -45,7 +45,6 @@ function renderLogin(msg = "") {
     <header class="lux-brand">
       <img class="lux-logo" src="assets/img/logo.png" alt="ตราสัญลักษณ์ ${esc(CONFIG.schoolName)}">
       <div class="lux-name"><span class="lux-star">★</span>${esc(CONFIG.schoolName)}</div>
-      <div class="lux-sub">★ ห้องเรียนออนไลน์ ★</div>
     </header>
 
     <h1 class="lux-title">เข้าสู่ห้องเรียนออนไลน์</h1>
