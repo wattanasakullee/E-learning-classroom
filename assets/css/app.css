@@ -586,3 +586,187 @@ body.exam-guard { -webkit-user-select: none; user-select: none; -webkit-touch-ca
 html { -webkit-text-size-adjust: 100%; }
 a, button, .course-card, .step { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .course-card, .stat { contain: layout paint; }
+
+/* ที่อยู่ / เบอร์โทร (หน้าข้อมูลนักศึกษา · ผู้ดูแล) */
+.contact-box { margin-top: 8px; padding: 10px 14px; border: 1px solid #d4a72c; border-radius: 12px; background: #f4fbf6; display: grid; gap: 4px; font-size: .95rem; }
+.contact-box .ck { display: inline-block; min-width: 72px; font-weight: 600; color: var(--brand); }
+.contact-box a { color: var(--brand); font-weight: 600; }
+
+/* =================== หน้าผู้เรียนแบบพรีเมียม (ภาพประกอบ · แถบต้อนรับ · หัวรายวิชา) =================== */
+.ill { display: block; width: 100%; height: auto; }
+/* เข้าสู่ระบบ: ภาพใหญ่ซ้าย ฟอร์มขวา (โทรศัพท์: ภาพบน ฟอร์มล่าง) */
+.prem-login { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); max-width: 1120px; width: 100%; margin: 0 auto; padding: 28px 20px; gap: 28px; align-items: center; }
+.pl-hero { position: relative; border-radius: 28px; overflow: hidden; background: #0f3d2e; color: #fff; border: 2px solid #d4a72c; box-shadow: 0 24px 60px -24px rgba(15, 61, 46, .55); }
+.pl-hero .ill { aspect-ratio: 4 / 3; }
+.pl-copy { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 26px 22px; background: linear-gradient(to top, rgba(8, 36, 27, .94) 30%, rgba(8, 36, 27, 0)); }
+.pl-copy h2 { margin: 0 0 2px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; color: #ffe27a; }
+.pl-copy p { margin: 0 0 12px; opacity: .9; }
+.pl-feat { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .95rem; }
+.pl-feat li { display: flex; align-items: center; gap: 10px; }
+.pl-feat .fi { flex: none; width: 30px; height: 30px; border-radius: 9px; background: rgba(255, 226, 122, .16); color: #ffe27a; display: grid; place-items: center; }
+.pl-feat .fi svg { width: 18px; height: 18px; }
+.prem-login .login-shell { padding: 0; }
+.prem-login .login-card { max-width: 440px; margin: 0 auto; }
+.prem-login form.card { border: 2px solid #d4a72c; border-radius: 22px; padding: 24px; box-shadow: 0 18px 44px -22px rgba(23, 98, 74, .45); }
+.prem-login .login-hero h1 { margin: 4px 0 2px; color: var(--brand); }
+.prem-login .btn.primary { background: linear-gradient(135deg, #1d7a58, #0f4d38); border: 2px solid #d4a72c; min-height: 50px; font-size: 1.05rem; border-radius: 14px; }
+@media (max-width: 860px) {
+  .prem-login { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 18px; }
+  .pl-hero .ill { aspect-ratio: 16 / 10; }
+  .pl-copy { position: static; padding: 14px 18px 18px; background: #0b2f23; }
+  .pl-feat { font-size: .9rem; }
+}
+
+/* ห้องเรียน: แถบต้อนรับ */
+.welcome { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 280px); gap: 16px; align-items: center;
+  padding: 24px 26px; margin: 4px 0 22px; border-radius: 24px; color: #fff; border: 2px solid #d4a72c;
+  background: radial-gradient(circle at 85% 20%, rgba(255, 216, 74, .28), transparent 40%), linear-gradient(135deg, #1d7a58 0%, #145c43 55%, #0c3d2d 100%);
+  box-shadow: 0 22px 50px -26px rgba(12, 61, 45, .7); }
+.welcome::before { content: ""; position: absolute; inset: auto -40px -60px auto; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .05); }
+.wl-hi { font-size: .95rem; color: #ffe27a; font-weight: 600; }
+.welcome h1 { margin: 2px 0 4px; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.15; color: #fff; }
+.wl-sub { opacity: .9; font-size: .95rem; }
+.welcome .adv-line { color: #fff; font-weight: 600; font-size: .95rem; opacity: .95; }
+.wl-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.ring { --p: 0; width: 86px; height: 86px; border-radius: 50%; display: grid; place-content: center; text-align: center; flex: none;
+  background: radial-gradient(closest-side, #12563f 79%, transparent 80% 100%), conic-gradient(#ffd84a calc(var(--p) * 1%), rgba(255, 255, 255, .18) 0); }
+.ring b { font-size: 1.25rem; line-height: 1; } .ring span { font-size: .68rem; opacity: .85; }
+.wl-num { min-width: 86px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 226, 122, .45); text-align: center; }
+.wl-num b { display: block; font-size: 1.5rem; line-height: 1.1; color: #ffe27a; } .wl-num span { font-size: .8rem; opacity: .9; }
+.wl-art { position: relative; z-index: 1; }
+.sec-title { font-size: 1.25rem; margin: 0 0 10px; color: var(--brand); display: flex; align-items: center; gap: 10px; }
+.sec-title::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, #d4a72c, transparent); border-radius: 2px; }
+@media (max-width: 700px) {
+  .welcome { grid-template-columns: minmax(0, 1fr); padding: 18px; border-radius: 20px; }
+  .wl-art { position: absolute; right: -14px; top: 6px; width: 150px; opacity: .35; pointer-events: none; }
+  .wl-stats { gap: 8px; } .ring { width: 74px; height: 74px; } .wl-num { min-width: 0; flex: 1 1 0; padding: 8px 6px; } .wl-num b { font-size: 1.25rem; }
+}
+
+/* การ์ดรายวิชาแบบพรีเมียม */
+.course-grid .course-card.has-cover { border-radius: 18px; border-color: #e4dcc2; box-shadow: 0 10px 26px -18px rgba(23, 98, 74, .55); }
+@media (hover: hover) { .course-grid .course-card.has-cover:hover { border-color: #d4a72c; box-shadow: 0 16px 34px -18px rgba(23, 98, 74, .6); } }
+.course-card .name { font-size: 1.05rem; font-weight: 700; }
+
+/* หน้ารายวิชา: หัวรายวิชามีปก */
+.course-hero { display: flex; gap: 18px; align-items: center; padding: 18px 20px; margin: 10px 0 18px; border-radius: 22px; color: #fff; border: 2px solid #d4a72c;
+  background: radial-gradient(circle at 90% 10%, rgba(255, 216, 74, .25), transparent 45%), linear-gradient(135deg, #1d7a58, #0c3d2d); box-shadow: 0 18px 40px -24px rgba(12, 61, 45, .7); }
+.ch-cover { flex: none; width: 92px; }
+.ch-cover:empty { display: none; }
+.ch-cover .cc-cover { width: 92px; }
+.ch-meta { font-size: .9rem; opacity: .95; }
+.ch-meta .type-tag { margin-right: 6px; }
+.course-hero h1 { margin: 2px 0; color: #fff; font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.2; }
+.ch-sem { color: #ffe27a; font-size: .9rem; font-weight: 600; }
+@media (max-width: 520px) { .course-hero { padding: 14px; gap: 12px; } .ch-cover, .ch-cover .cc-cover { width: 70px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome, .course-hero, .pl-hero { animation: rise .5s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+/* ปรับ: ข้อความใต้ภาพ (ไม่ทับภาพ) · โทรศัพท์ภาพเตี้ยลง ฟอร์มขึ้นเร็ว */
+.pl-copy { position: static; padding: 18px 24px 22px; background: #0b2f23; }
+.pl-hero .ill { aspect-ratio: 16 / 10; }
+@media (max-width: 860px) { .pl-hero .ill { aspect-ratio: 16 / 8; } .pl-feat { display: none; } .pl-copy { padding: 12px 16px 14px; } .pl-copy p { margin: 0; font-size: .9rem; } }
+.cc-body .score-pill ~ .code { padding-right: 56px; }
+
+/* =================== หน้าเข้าสู่ระบบ: ม่วงเข้ม + ทอง (ตามแบบที่ผู้ใช้เลือก) =================== */
+.lux-login { --lx-gold: #f3c84b; --lx-gold-2: #d4a72c; --lx-ink: #f4effc; --lx-dim: #c9bfe0;
+  min-height: 100vh; min-height: 100dvh; color: var(--lx-ink);
+  background: radial-gradient(120% 60% at 50% 0%, #3b2370 0%, rgba(59, 35, 112, 0) 60%), radial-gradient(80% 50% at 100% 100%, #2b1858 0%, rgba(43, 24, 88, 0) 70%), #1a1033;
+  padding: calc(env(safe-area-inset-top, 0px) + 22px) 16px calc(env(safe-area-inset-bottom, 0px) + 22px); }
+.lux-col { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; }
+.lux-brand { text-align: center; margin-bottom: 4px; }
+.lux-logo { width: 62px; height: 62px; object-fit: contain; border-radius: 50%; background: #fff; padding: 3px; box-shadow: 0 0 0 2px var(--lx-gold), 0 0 24px rgba(243, 200, 75, .35); }
+.lux-name { margin-top: 8px; font-size: 1.2rem; font-weight: 700; line-height: 1.25; color: #fff; text-wrap: balance; }
+.lux-star { color: var(--lx-gold); margin-right: 6px; }
+.lux-sub { font-size: .82rem; color: var(--lx-gold); letter-spacing: .06em; font-weight: 600; }
+.lux-hero { margin: 10px -16px 6px; }
+.lux-hero img { display: block; width: 100%; height: auto; aspect-ratio: 940 / 550; object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 48%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 70% at 50% 48%, #000 62%, transparent 100%); }
+.lux-title { margin: 0; text-align: center; font-size: clamp(1.15rem, 4.6vw, 1.35rem); font-weight: 700; line-height: 1.3; color: #fff; text-wrap: balance; }
+.lux-lead { margin: 2px 0 18px; text-align: center; color: var(--lx-dim); }
+.lux-form { display: grid; gap: 12px; }
+.lux-field { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, .06); border: 1.5px solid rgba(243, 200, 75, .75); transition: border-color .15s, box-shadow .15s; }
+.lux-field:focus-within { border-color: var(--lx-gold); box-shadow: 0 0 0 3px rgba(243, 200, 75, .22); }
+.lux-field .lx-ic { flex: none; width: 22px; height: 22px; color: var(--lx-gold); }
+.lux-field .lx-ic svg { width: 100%; height: 100%; }
+.lux-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; font-size: 16px; padding: 14px 0; box-shadow: none; }
+.lux-field input::placeholder { color: #a99bc9; }
+.lux-field input:-webkit-autofill { -webkit-text-fill-color: #fff; -webkit-box-shadow: 0 0 0 40px #2a1a4d inset; caret-color: #fff; }
+.lux-field.pw-wrap button { position: static; transform: none; flex: none; color: var(--lx-gold); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.lux-hint { font-size: .82rem; color: var(--lx-dim); margin-top: -4px; }
+.lux-remember { display: flex; align-items: center; gap: 8px; font-size: .92rem; color: var(--lx-dim); }
+.lux-remember input { accent-color: var(--lx-gold); width: 18px; height: 18px; }
+.lux-login .err { color: #ffb4b4; font-weight: 600; min-height: 0; }
+.lux-login .err:empty { display: none; }
+.lux-btn { font: inherit; font-size: 1.1rem; font-weight: 700; color: #2a1a00; min-height: 54px; border-radius: 14px; border: 0; cursor: pointer; margin-top: 4px;
+  background: linear-gradient(180deg, #ffe58a 0%, #f3c84b 55%, #d9a92a 100%); box-shadow: 0 10px 28px -10px rgba(243, 200, 75, .7), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.lux-btn:active { transform: translateY(1px); }
+.lux-btn:disabled { opacity: .8; }
+.lux-btn .spin { border-color: rgba(42, 26, 0, .25); border-top-color: #2a1a00; }
+.lux-demo { display: grid; gap: 8px; margin-top: 20px; }
+.lux-or { display: flex; align-items: center; gap: 10px; color: var(--lx-gold); font-size: .88rem; }
+.lux-or::before, .lux-or::after { content: ""; flex: 1; height: 1px; background: rgba(243, 200, 75, .35); }
+.lux-demo button { font: inherit; font-size: .9rem; color: var(--lx-ink); background: rgba(255, 255, 255, .07); border: 1px solid rgba(201, 191, 224, .3); border-radius: 12px; padding: 10px; cursor: pointer; }
+.lux-foot { margin-top: 22px; text-align: center; font-size: .82rem; color: #9d90bd; line-height: 1.7; }
+.lux-foot b { color: var(--lx-gold); font-weight: 600; }
+@media (min-width: 700px) { .lux-col { padding: 26px 30px 22px; border-radius: 30px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(243, 200, 75, .25); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); } .lux-hero { margin: 10px -30px 6px; } }
+
+/* ---------- หน้าเข้าสู่ระบบ: โทนเขียว–ขาว (แทนม่วง) ---------- */
+.lux-login { --lx-gold: #d4a72c; --lx-ink: #12382b; --lx-dim: #4f6b60; --lx-green: #17624a;
+  background: radial-gradient(120% 55% at 50% 0%, #d9f3e3 0%, rgba(217, 243, 227, 0) 65%), radial-gradient(80% 45% at 100% 100%, #e3f6ea 0%, rgba(227, 246, 234, 0) 70%), #ffffff; }
+.lux-logo { box-shadow: 0 0 0 2px var(--lx-gold), 0 6px 20px rgba(23, 98, 74, .18); }
+.lux-name { color: var(--lx-green); }
+.lux-sub { color: #b8891b; }
+.lux-hero img { border-radius: 24px; -webkit-mask-image: none; mask-image: none; box-shadow: 0 18px 40px -22px rgba(23, 98, 74, .5); }
+.lux-hero { margin: 12px 0 14px; }
+.lux-title { color: var(--lx-green); }
+.lux-field { background: #fff; border-color: #9fd3b4; box-shadow: 0 2px 6px rgba(23, 98, 74, .06); }
+.lux-field:focus-within { border-color: var(--lx-green); box-shadow: 0 0 0 3px rgba(23, 98, 74, .15); }
+.lux-field .lx-ic { color: var(--lx-green); }
+.lux-field input { color: var(--lx-ink); }
+.lux-field input::placeholder { color: #8aa398; }
+.lux-field input:-webkit-autofill { -webkit-text-fill-color: var(--lx-ink); -webkit-box-shadow: 0 0 0 40px #fff inset; caret-color: var(--lx-ink); }
+.lux-field.pw-wrap button { color: var(--lx-green); }
+.lux-remember input { accent-color: var(--lx-green); }
+.lux-login .err { color: #b42318; }
+.lux-btn { color: #fff; background: linear-gradient(180deg, #2a9a6f 0%, #1d7a58 50%, #145c43 100%); border: 2px solid var(--lx-gold);
+  box-shadow: 0 12px 26px -12px rgba(23, 98, 74, .7), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.lux-btn .spin { border-color: rgba(255, 255, 255, .3); border-top-color: #fff; }
+.lux-or { color: var(--lx-green); }
+.lux-or::before, .lux-or::after { background: #cfe9da; }
+.lux-demo button { color: var(--lx-ink); background: #f3fbf6; border-color: #cfe9da; }
+.lux-foot { color: #6b8279; }
+.lux-foot b { color: var(--lx-green); }
+@media (min-width: 700px) { .lux-col { background: #fff; border: 1px solid #d4e9dc; box-shadow: 0 30px 70px -36px rgba(23, 98, 74, .45); } .lux-hero { margin: 12px 0 14px; } }
+.lux-hero img { aspect-ratio: 480 / 300; }
+
+/* ---------- หน้าเข้าสู่ระบบ: ภาพถ่ายนักศึกษาเต็มจอ + การ์ดกระจกฝ้า ---------- */
+.lux-login { position: relative; isolation: isolate; color: #fff;
+  background: #1f5c45 url("../img/login-bg.jpg") center 70% / cover no-repeat; }
+.lux-login::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(23, 98, 74, .92) 0%, rgba(23, 98, 74, .72) 30%, rgba(23, 98, 74, .25) 62%, rgba(10, 40, 30, .1) 100%); }
+.lux-col, .lux-col:is(*) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.lux-brand { margin-top: 4px; }
+.lux-logo { box-shadow: 0 0 0 2px #fff, 0 6px 20px rgba(0, 0, 0, .25); }
+.lux-name { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
+.lux-star { color: #ffd84a; }
+.lux-sub { color: #c9f2db; }
+.lux-title { margin-top: 18px; color: #fff; font-size: clamp(1.6rem, 6.5vw, 2.1rem); text-shadow: 0 2px 12px rgba(0, 0, 0, .3); }
+.lux-lead { color: #e3f7ea; margin-bottom: 16px; }
+.lux-glass { padding: 20px 18px 18px; border-radius: 26px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .75);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .45); color: #12382b; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lux-glass { background: rgba(255, 255, 255, .9); } }
+.lux-field { border-radius: 99px; border: 1.8px solid #2f7d5b; background: #fff; min-height: 54px; padding: 0 18px; }
+.lux-field.pw-wrap button { text-decoration: none; background: #e6f4ec; border-radius: 99px; padding: 6px 12px; color: #17624a; font-size: .85rem; }
+.lux-hint { color: #2f4b40; }
+.lux-remember { color: #12382b; }
+.lux-btn { border-radius: 99px; border: 0; background: linear-gradient(180deg, #3a9a6c, #2b7c56); box-shadow: 0 10px 24px -10px rgba(23, 98, 74, .8); }
+.lux-help { text-align: center; font-size: .9rem; color: #2f4b40; }
+.lux-help b { color: #17624a; text-decoration: underline; text-underline-offset: 3px; }
+.lux-demo { margin-top: 16px; }
+.lux-or { color: #17624a; }
+.lux-or::before, .lux-or::after { background: rgba(23, 98, 74, .3); }
+.lux-demo button { background: rgba(255, 255, 255, .8); border-color: rgba(23, 98, 74, .25); border-radius: 99px; }
+.lux-foot { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); margin-top: 18vh; }
+@media (min-width: 700px) { .lux-login { background-position: center 82%; } .lux-col { max-width: 420px; } .lux-foot { margin-top: 40vh; } }
