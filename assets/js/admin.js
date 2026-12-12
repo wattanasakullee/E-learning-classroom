@@ -1152,11 +1152,34 @@ function contactFields(dbf) {
   const names = (dbf?.fields || []).map(f => f.name);
   const skip = /FATH|MOTH|PARENT|GUAR|PAR_|^FA|^MA_|^MO_|^PA_|^F_|^M_|_F$|_M$|WORK|OFFI|BIRTH|BORN|OLD|PREV|CARD|STD_|^ID$/;
   const ok = names.filter(n => !skip.test(n));
-  const pats = [[/^(ADDR|ADDRESS|HOUSE|HOME|H_?NO|BAN_?NO|NO_HOUSE)/, ""], [/^(MOO|MU|MOOBAN|VILLAGE)$|^MOO/, "หมู่ "], [/SOI/, "ซ."], [/ROAD|STREET|THANON/, "ถ."],
-    [/TUMB|TAMB|SUBDIST|KWANG/, "ต."], [/AMPH|AMPU|AMPER|^DIST|KHET/, "อ."], [/PROV|CHANGWAT/, "จ."], [/POST|ZIP/, ""]];
-  const used = new Set(), addr = [];
-  for (const [re, p] of pats) { const f = ok.find(n => re.test(n) && !used.has(n) && !/TEL|PHONE|MOBI/.test(n)); if (f) { used.add(f); addr.push({ f, p }); } }
+  // แต่ละส่วนของที่อยู่ มีได้หลายฟิลด์ที่เป็นไปได้ — ใช้ค่าแรกที่ใช้ได้ของแต่ละคน
+  const pats = [["house", /^(ADDR|ADDRESS|HOUSE|HOME|H_?NO|BAN_?NO|NO_HOUSE|HNUM)/, ""], ["moo", /^(MOO|MU|MOOBAN|VILLAGE)$|^MOO/, "หมู่ "], ["soi", /SOI/, "ซ."], ["road", /ROAD|STREET|THANON/, "ถ."],
+    ["tam", /TUMB|TAMB|SUBDIST|KWANG/, "ต."], ["amp", /AMPH|AMPU|AMPER|^AMP|^DIST|KHET/, "อ."], ["prov", /PROV|CHANGWAT/, "จ."], ["zip", /POST|ZIP/, ""]];
+  const addr = pats.map(([k, re, p]) => ({ k, p, fs: ok.filter(n => re.test(n) && !/TEL|PHONE|MOBI/.test(n)) })).filter(x => x.fs.length);
   const tel = ok.filter(n => /TEL|PHONE|MOBI/.test(n));
+  return { addr, tel, all: names, used: [...new Set([...addr.flatMap(x => x.fs), ...tel])] };
+}
+// รหัสตำบลในอำเภอเทิง (ITW51 บางช่องเก็บเป็นรหัส) · รหัส 6 หลัก = จังหวัด 2 + อำเภอ 2 + ตำบล 2
+const TAMBON = { "570401": "เวียง", "570402": "งิ้ว", "570403": "ปล้อง", "570404": "แม่ลอย", "570405": "เชียงเคี่ยน", "570409": "ตับเต่า", "570410": "หงาว", "570411": "สันทรายงาม", "570412": "ศรีดอนไชย", "570413": "หนองแรด" };
+const AMPHOE = { "5704": "เทิง" }, PROV = { "57": "เชียงราย" };
+function contactOf(r, cf) {
+  const part = {};
+  for (const x of cf.addr) for (const f of x.fs) {
+    let v = String(r[f] ?? "").trim();
+    if (!v || v === "0" || v === "-") continue;
+    if (x.k === "house" && /^\d{11,}$/.test(v)) continue;            // รหัสประจำบ้าน 11 หลัก ไม่ใช่บ้านเลขที่
+    if (x.k === "tam" && /^\d+$/.test(v)) { if (TAMBON[v]) { part.amp ??= AMPHOE[v.slice(0, 4)]; part.prov ??= PROV[v.slice(0, 2)]; v = TAMBON[v]; } else continue; }
+    if (x.k === "amp" && /^\d+$/.test(v)) { if (AMPHOE[v.slice(-4)]) v = AMPHOE[v.slice(-4)]; else continue; }
+    if (x.k === "prov" && /^\d+$/.test(v)) { if (PROV[v.slice(-2)]) v = PROV[v.slice(-2)]; else continue; }
+    if (x.k === "zip" && !/^\d{5}$/.test(v)) continue;
+    part[x.k] = v; break;
+  }
+  const label = { house: "", moo: "หมู่ ", soi: "ซ.", road: "ถ.", tam: "ต.", amp: "อ.", prov: "จ.", zip: "" };
+  const addr = ["house", "moo", "soi", "road", "tam", "amp", "prov", "zip"].filter(k => part[k])
+    .map(k => (label[k] && !/^[ก-๙]{1,6}\./.test(part[k]) && !part[k].startsWith(label[k].trim()) ? label[k] : "") + part[k]).join(" ");
+  // เบอร์โทร: เอาเฉพาะตัวเลข 9–10 หลัก
+  const tel = [...new Set(cf.tel.map(f => String(r[f] ?? "").replace(/[^\d]/g, "")).filter(v => /^0\d{8,9}$/.test(v)))]
+    .map(v => v.length === 10 ? `${v.slice(0, 3)}-${v.slice(3, 6)}-${v.slice(6)}` : `${v.slice(0, 2)}-${v.slice(2, 5)}-${v.slice(5)}`).join(", ");
   return { addr, tel };
 }
 
@@ -1164,8 +1187,8 @@ async function profileDetail(sid) {
   const box = $("#pf");
   const st = roster.students?.[sid];
   if (!st || !canSee(sid)) { box.innerHTML = `<div class="notice bad">ไม่พบนักศึกษา หรือไม่ได้อยู่ในกลุ่มที่คุณดูแล</div>`; return; }
-  const [p, subjDoc, results, ct] = await Promise.all([store.get("profiles/" + sid).catch(() => null), store.get("admin/subjects-" + st.l).catch(() => null),
-    store.list("results", [["sid", "==", sid]]).catch(() => []), isAdm() ? store.get("contacts/" + sid).catch(() => null) : null]);
+  const [p, subjDoc, results, ct, cm] = await Promise.all([store.get("profiles/" + sid).catch(() => null), store.get("admin/subjects-" + st.l).catch(() => null),
+    store.list("results", [["sid", "==", sid]]).catch(() => []), isAdm() ? store.get("contacts/" + sid).catch(() => null) : null, isAdm() ? store.get("admin/contacts-meta").catch(() => null) : null]);
   const back = `<a class="back-pill" href="#/profiles">← รายชื่อนักศึกษา</a>`;
   if (!p) { box.innerHTML = `${back}<div class="notice warn" style="margin-top:12px">ยังไม่มีผลการเรียนของนักศึกษาคนนี้ (ให้ผู้ดูแลนำเข้า ITW51 ภาคเรียนนี้อีกครั้ง)</div>`; return; }
   const subs = subjDoc?.subs || {}, t = transcript(p, subs, subjDoc?.rule);
@@ -1179,7 +1202,10 @@ async function profileDetail(sid) {
       ${isAdm() ? `<div class="contact-box">
         <div><span class="ck">ที่อยู่</span> ${ct?.addr ? esc(ct.addr) : `<span class="muted">ไม่มีข้อมูล</span>`}</div>
         <div><span class="ck">เบอร์โทร</span> ${ct?.tel ? ct.tel.split(/\s*,\s*/).map(t => `<a href="tel:${esc(t.replace(/[^\d+]/g, ""))}">${esc(t)}</a>`).join(", ") : `<span class="muted">ไม่มีข้อมูล</span>`}</div>
-        ${!ct ? `<div class="muted small">ให้ผู้ดูแลนำเข้า ITW51 ภาคเรียนนี้อีกครั้ง เพื่อดึงที่อยู่และเบอร์โทรจาก STUDENT.DBF</div>` : ""}</div>` : ""}</div>
+        ${!ct ? `<div class="muted small">ให้ผู้ดูแลนำเข้า ITW51 ภาคเรียนนี้อีกครั้ง เพื่อดึงที่อยู่และเบอร์โทรจาก STUDENT.DBF</div>` : ""}
+        ${cm?.fields?.[st.l]?.all ? `<details class="small muted"><summary>ช่องข้อมูลใน STUDENT.DBF (สำหรับตรวจสอบ)</summary>
+          <div style="line-height:1.9">${cm.fields[st.l].all.map(n => cm.fields[st.l].used?.includes(n) ? `<b style="color:var(--brand)">${esc(n)}</b>` : esc(n)).join(" · ")}</div>
+          <div>ตัวหนา = ช่องที่ใช้ทำที่อยู่/เบอร์โทร</div></details>` : ""}</div>` : ""}</div>
       <span class="chip ${t.ok ? "ok" : "warn"}" style="font-size:.95rem;padding:6px 14px">${t.ok ? "✓ ครบคุณสมบัติการจบ" : `ยังไม่ครบคุณสมบัติ (ขาด ${t.miss} ข้อ)`}</span></div>
     <div class="stat-row" style="margin:12px 0">
       <div class="stat"><div class="v">${t.gpa != null ? t.gpa.toFixed(2) : "—"}</div><div class="l">เกรดเฉลี่ยสะสม</div></div>
@@ -1710,11 +1736,10 @@ async function prepareImport(sem, levels, data, groups) {
         ops.push({ type: "set", path: "admin/subjects-" + l, data: { subs, rule, updatedAt: store.serverTime() } });
         // ที่อยู่และเบอร์โทรของนักศึกษา (จาก STUDENT.DBF) — ผู้ดูแลเท่านั้นที่อ่านได้
         const cf = contactFields(d.student);
-        cmeta[l] = [...cf.addr.map(x => x.f), ...cf.tel];
-        if (cmeta[l].length) for (const r of d.student.rows(["ID", "STD_CODE", ...cmeta[l]])) {
+        cmeta[l] = { used: cf.used, all: cf.all };
+        if (cf.used.length) for (const r of d.student.rows(["ID", "STD_CODE", ...cf.used])) {
           const sid = r.ID || r.STD_CODE.slice(-10); if (!students[sid] || students[sid].l !== l) continue;
-          const addr = cf.addr.map(x => { const v = String(r[x.f] ?? "").trim(); return !v || v === "0" || v === "-" ? "" : (x.p && !/^[ก-๙]{1,6}\./.test(v) && !v.startsWith(x.p.trim()) ? x.p : "") + v; }).filter(Boolean).join(" ");
-          const tel = [...new Set(cf.tel.map(f => String(r[f] ?? "").trim()).filter(v => v && v !== "-" && v !== "0"))].join(", ");
+          const { addr, tel } = contactOf(r, cf);
           ops.push({ type: "set", path: "contacts/" + sid, data: { sid, addr, tel, updatedAt: store.serverTime() } });
         }
         for (const [sid, p] of Object.entries(prof)) {
