@@ -1167,7 +1167,8 @@ function contactOf(r, cf) {
   for (const x of cf.addr) for (const f of x.fs) {
     let v = String(r[f] ?? "").trim();
     if (!v || v === "0" || v === "-") continue;
-    if (x.k === "house" && /^\d{11,}$/.test(v)) continue;            // รหัสประจำบ้าน 11 หลัก ไม่ใช่บ้านเลขที่
+    if (/[^\u0020-\u007e\u0e00-\u0e7f]/.test(v)) continue;           // มีอักขระแปลก (ข้อมูลเสีย/รหัสเครื่อง) ไม่ใช้
+    if (x.k === "house" && (/^\d{11,}$/.test(v) || !/\d/.test(v) || !/^[\d\/\- ก-๙.]+$/.test(v))) continue; // ต้องเป็นบ้านเลขที่ เช่น 45/2
     if (x.k === "tam" && /^\d+$/.test(v)) { if (TAMBON[v]) { part.amp ??= AMPHOE[v.slice(0, 4)]; part.prov ??= PROV[v.slice(0, 2)]; v = TAMBON[v]; } else continue; }
     if (x.k === "amp" && /^\d+$/.test(v)) { if (AMPHOE[v.slice(-4)]) v = AMPHOE[v.slice(-4)]; else continue; }
     if (x.k === "prov" && /^\d+$/.test(v)) { if (PROV[v.slice(-2)]) v = PROV[v.slice(-2)]; else continue; }
@@ -1203,9 +1204,7 @@ async function profileDetail(sid) {
         <div><span class="ck">ที่อยู่</span> ${ct?.addr ? esc(ct.addr) : `<span class="muted">ไม่มีข้อมูล</span>`}</div>
         <div><span class="ck">เบอร์โทร</span> ${ct?.tel ? ct.tel.split(/\s*,\s*/).map(t => `<a href="tel:${esc(t.replace(/[^\d+]/g, ""))}">${esc(t)}</a>`).join(", ") : `<span class="muted">ไม่มีข้อมูล</span>`}</div>
         ${!ct ? `<div class="muted small">ให้ผู้ดูแลนำเข้า ITW51 ภาคเรียนนี้อีกครั้ง เพื่อดึงที่อยู่และเบอร์โทรจาก STUDENT.DBF</div>` : ""}
-        ${cm?.fields?.[st.l]?.all ? `<details class="small muted"><summary>ช่องข้อมูลใน STUDENT.DBF (สำหรับตรวจสอบ)</summary>
-          <div style="line-height:1.9">${cm.fields[st.l].all.map(n => cm.fields[st.l].used?.includes(n) ? `<b style="color:var(--brand)">${esc(n)}</b>` : esc(n)).join(" · ")}</div>
-          <div>ตัวหนา = ช่องที่ใช้ทำที่อยู่/เบอร์โทร</div></details>` : ""}</div>` : ""}</div>
+</div>` : ""}</div>
       <span class="chip ${t.ok ? "ok" : "warn"}" style="font-size:.95rem;padding:6px 14px">${t.ok ? "✓ ครบคุณสมบัติการจบ" : `ยังไม่ครบคุณสมบัติ (ขาด ${t.miss} ข้อ)`}</span></div>
     <div class="stat-row" style="margin:12px 0">
       <div class="stat"><div class="v">${t.gpa != null ? t.gpa.toFixed(2) : "—"}</div><div class="l">เกรดเฉลี่ยสะสม</div></div>
