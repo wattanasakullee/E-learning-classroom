@@ -1200,8 +1200,7 @@ async function profileDetail(sid) {
     <div class="row between" style="margin:14px 0 4px;align-items:flex-end"><div>
       <div class="muted small">${esc(sid)} · กลุ่ม ${esc(st.g)}${gi?.name ? " " + esc(gi.name) : ""} · ${esc(LEVELS[st.l] || "")}</div>
       <h1 style="margin:0">${esc(st.n)}</h1>
-
-</div>` : ""}</div>
+    </div>
       <span class="chip ${t.ok ? "ok" : "warn"}" style="font-size:.95rem;padding:6px 14px">${t.ok ? "✓ ครบคุณสมบัติการจบ" : `ยังไม่ครบคุณสมบัติ (ขาด ${t.miss} ข้อ)`}</span></div>
     <div class="stat-row" style="margin:12px 0">
       <div class="stat"><div class="v">${t.gpa != null ? t.gpa.toFixed(2) : "—"}</div><div class="l">เกรดเฉลี่ยสะสม</div></div>
